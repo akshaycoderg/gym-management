@@ -260,7 +260,9 @@ nav button svg{display:block;flex:none}
 <style>
 #au{position:fixed;inset:0;z-index:99999;background:#10233f;display:grid;place-items:center;overflow:auto;padding:16px;font:15px/1.5 system-ui,sans-serif}
 #au .bx{background:#fff;color:#10233f;width:min(100%,460px);border-top:8px solid #f2b705;border-radius:6px;padding:28px;margin:auto}
-#au h1{font-size:26px;margin:0 0 4px}#au label{display:block;font-weight:600;margin-top:12px}
+#au h1{font-size:26px;margin:0 0 4px}
+#au #msg{margin-top:16px;text-align:center;line-height:1.5;overflow-wrap:anywhere;color:#10233f}
+#au #msg:empty{display:none}#au label{display:block;font-weight:600;margin-top:12px}
 #au input{box-sizing:border-box;width:100%;padding:10px;border:1px solid #b8c2d1;border-radius:4px;font:inherit;background:#fff;color:#10233f}
 #au button,#stf{margin-top:14px;padding:10px 16px;border:0;border-radius:4px;background:#10233f;color:#fff;font:600 15px system-ui;cursor:pointer}
 #au button.ln{background:none;color:#10233f;text-decoration:underline}#au .rq{border-top:1px solid #dde3ec;padding:12px 0;display:flex;gap:12px}#au img{width:48px;height:48px;object-fit:contain}
@@ -347,8 +349,8 @@ function forgot(email){
   small(`<h1>Reset password</h1><form id="f"><label for="em">Your login email</label><input id="em" type="email" value="${h(email.includes('@')?email:'')}" required autocomplete="email"><button class="go">Send reset link</button></form><p class="alt"><button type="button" id="sw">Back to sign in</button></p>`);
   q$('#sw').onclick=()=>login();
   q$('#f').onsubmit=async e=>{e.preventDefault();const undo=busyBtn(q$('#au .go'),'Sending…');
-    const {error}=await sb.auth.resetPasswordForEmail(q$('#em').value.trim(),{redirectTo:'https://website-deployment-7ae6c6.netlify.app/reset.html'});
-    undo();msg(error?'The reset email could not be sent. Please try again later or contact '+ADMIN+'. Reason: '+error.message:'If this email has an account, a reset link has been sent. Check your inbox and Spam.')};
+    const {error}=await sb.auth.resetPasswordForEmail(q$('#em').value.trim(),{redirectTo:'https://gym-management-repo.vercel.app/reset.html'});
+    undo();msg(error?(/rate limit|security purposes/i.test(error.message))?'Too many reset emails were requested. Please wait up to an hour, then try once.':'The reset email could not be sent. Please try again later or contact '+ADMIN+'. Reason: '+error.message:'If this email has an account, a reset link has been sent. Check your inbox and Spam.')};
 }
 function newPassword(){
   small(`<h1>New password</h1><form id="f"><label for="pw">New password (at least 8 characters)</label><input id="pw" type="password" minlength="8" required autocomplete="new-password"><label for="pw2">Confirm password</label><input id="pw2" type="password" minlength="8" required autocomplete="new-password"><button class="go">Save password</button></form>`);

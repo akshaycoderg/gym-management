@@ -9,6 +9,8 @@ h1{margin:0 0 12px;font-size:22px}label{display:block;margin:12px 0 4px}
 input,button,a.b{box-sizing:border-box;width:100%;padding:12px;border-radius:8px;border:1px solid var(--bd);font:inherit;background:var(--card);color:var(--tx)}
 button,a.b{display:block;margin-top:16px;background:#2563eb;border:0;color:#fff;text-align:center;text-decoration:none;cursor:pointer}
 [hidden]{display:none}
+dialog{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:14px;padding:28px;width:min(320px,80vw);text-align:center}
+dialog::backdrop{background:rgba(0,0,0,.6)}
 </style></head><body><main>
 <h1>New password</h1>
 <form id="f" hidden>
@@ -19,6 +21,7 @@ button,a.b{display:block;margin-top:16px;background:#2563eb;border:0;color:#fff;
 <p id="msg" role="alert">Checking your link…</p>
 <a class="b" id="back" href="index.html">Back to sign in</a>
 </main>
+<dialog id="done"><h1>Password reset</h1><p>Your password has been reset. Sign in with your new password.</p><a class="b" href="index.html">Sign in</a></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 const $=s=>document.querySelector(s),say=t=>$('#msg').textContent=t,recovery=/type=recovery/.test(location.hash);
@@ -33,7 +36,7 @@ const $=s=>document.querySelector(s),say=t=>$('#msg').textContent=t,recovery=/ty
     $('#go').disabled=true;say('Saving…');
     const {error}=await sb.auth.updateUser({password:$('#pw').value});
     if(error){$('#go').disabled=false;return say(error.message)}
-    await sb.auth.signOut();$('#f').hidden=true;say('Your password has been reset. You can now sign in with your new password.');$('#back').textContent='Sign in';
+    await sb.auth.signOut();$('#f').hidden=true;say('Your password has been reset. You can now sign in with your new password.');$('#back').textContent='Sign in';$('#done').showModal();
   };
 })();
 </script></body></html>
