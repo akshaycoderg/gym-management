@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reset password</title>
+<style>
+:root{color-scheme:light dark;--bg:#f1f5f9;--card:#fff;--tx:#0f172a;--bd:#cbd5e1}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--card:#1e293b;--tx:#f1f5f9;--bd:#475569}}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--tx);font-family:system-ui,sans-serif}
+main{background:var(--card);padding:28px;border-radius:14px;width:min(360px,86vw)}
+h1{margin:0 0 12px;font-size:22px}label{display:block;margin:12px 0 4px}
+input,button,a.b{box-sizing:border-box;width:100%;padding:12px;border-radius:8px;border:1px solid var(--bd);font:inherit;background:var(--card);color:var(--tx)}
+button,a.b{display:block;margin-top:16px;background:#2563eb;border:0;color:#fff;text-align:center;text-decoration:none;cursor:pointer}
+[hidden]{display:none}
+</style></head><body><main>
+<h1>New password</h1>
+<form id="f" hidden>
+<label for="pw">New password (at least 8 characters)</label><input id="pw" type="password" minlength="8" required autocomplete="new-password">
+<label for="pw2">Re-enter new password</label><input id="pw2" type="password" minlength="8" required autocomplete="new-password">
+<button id="go">Reset password</button>
+</form>
+<p id="msg" role="alert">Checking your link…</p>
+<a class="b" id="back" href="index.html">Back to sign in</a>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const $=s=>document.querySelector(s),say=t=>$('#msg').textContent=t,recovery=/type=recovery/.test(location.hash);
+(async()=>{
+  if(!window.supabase)return say('Cannot connect. Check your internet and reload.');
+  const sb=window.supabase.createClient('https://zgqfisznmxidududwhbg.supabase.co','sb_publishable_ptGqA8DUseG33bPM0tvk1w_rAiMGDRn');
+  const {data:{session}}=await sb.auth.getSession();
+  if(!recovery||!session)return say('This reset link is invalid or has expired. Go back and request a new one.');
+  $('#f').hidden=false;say('');
+  $('#f').onsubmit=async e=>{e.preventDefault();
+    if($('#pw').value!==$('#pw2').value)return say('The two passwords do not match.');
+    $('#go').disabled=true;say('Saving…');
+    const {error}=await sb.auth.updateUser({password:$('#pw').value});
+    if(error){$('#go').disabled=false;return say(error.message)}
+    await sb.auth.signOut();$('#f').hidden=true;say('Your password has been reset. You can now sign in with your new password.');$('#back').textContent='Sign in';
+  };
+})();
+</script></body></html>
