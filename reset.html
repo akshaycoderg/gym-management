@@ -8,7 +8,11 @@ main{background:var(--card);padding:28px;border-radius:14px;width:min(360px,86vw
 h1{margin:0 0 12px;font-size:22px}label{display:block;margin:12px 0 4px}
 input,button,a.b{box-sizing:border-box;width:100%;padding:12px;border-radius:8px;border:1px solid var(--bd);font:inherit;background:var(--card);color:var(--tx)}
 button,a.b{display:block;margin-top:16px;background:#2563eb;border:0;color:#fff;text-align:center;text-decoration:none;cursor:pointer}
-[hidden]{display:none}
+[hidden]{display:none!important}
+#msg{text-align:center;margin:14px 0 0}#msg:empty{display:none}
+button:disabled{opacity:.85;cursor:wait}
+button.busy::before{content:"";display:inline-block;width:14px;height:14px;margin-right:10px;vertical-align:-2px;border:2px solid #fff;border-top-color:transparent;border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
 dialog{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:14px;padding:28px;width:min(320px,80vw);text-align:center}
 dialog::backdrop{background:rgba(0,0,0,.6)}
 </style></head><body><main>
@@ -27,16 +31,24 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 const $=s=>document.querySelector(s),say=t=>$('#msg').textContent=t,recovery=/type=recovery/.test(location.hash);
 (async()=>{
   if(!window.supabase)return say('Cannot connect. Check your internet and reload.');
-  const sb=window.supabase.createClient('https://zgqfisznmxidududwhbg.supabase.co','sb_publishable_ptGqA8DUseG33bPM0tvk1w_rAiMGDRn');
+  const URL_='https://zgqfisznmxidududwhbg.supabase.co',KEY='sb_publishable_ptGqA8DUseG33bPM0tvk1w_rAiMGDRn';
+  const sb=window.supabase.createClient(URL_,KEY);
   const {data:{session}}=await sb.auth.getSession();
   if(!recovery||!session)return say('This reset link is invalid or has expired. Go back and request a new one.');
   $('#f').hidden=false;say('');
   $('#f').onsubmit=async e=>{e.preventDefault();
     if($('#pw').value!==$('#pw2').value)return say('The two passwords do not match.');
-    $('#go').disabled=true;say('Saving…');
-    const {error}=await sb.auth.updateUser({password:$('#pw').value});
-    if(error){$('#go').disabled=false;return say(error.message)}
-    await sb.auth.signOut();$('#f').hidden=true;say('Your password has been reset. You can now sign in with your new password.');$('#back').textContent='Sign in';$('#done').showModal();
+    const go=$('#go'),busy=on=>{go.disabled=on;go.classList.toggle('busy',on);go.textContent=on?'Updating password':'Reset password';$('#back').hidden=on};
+    busy(true);say('');
+    // Direct request, so it never waits on another open tab
+    const api=(path,options)=>fetch(URL_+'/auth/v1/'+path,{...options,headers:{apikey:KEY,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'}});
+    try{
+      const r=await api('user',{method:'PUT',body:JSON.stringify({password:$('#pw').value}),signal:AbortSignal.timeout(15000)});
+      if(!r.ok){const x=await r.json().catch(()=>({}));busy(false);return say(x.msg||x.message||'Could not update the password. Request a new link.')}
+    }catch(_){busy(false);return say('The connection is slow. Check your internet and try again.')}
+    api('logout',{method:'POST',keepalive:true}).catch(()=>{});
+    localStorage.removeItem('sb-zgqfisznmxidududwhbg-auth-token');sessionStorage.clear();
+    busy(false);$('#back').textContent='Sign in';$('#f').hidden=true;say('Your password has been reset.');$('#done').showModal();
   };
 })();
 </script></body></html>
